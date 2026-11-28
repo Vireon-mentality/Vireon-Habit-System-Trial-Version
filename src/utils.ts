@@ -1,4 +1,13 @@
-export type Habit = { id: string; name: string; weekdays: number[]; archived?: boolean; archivedAt?: string; createdAt: string };
+export type Habit = {
+  id: string;
+  name: string;
+  weekdays: number[];
+  archived?: boolean;
+  archivedAt?: string;
+  createdAt: string;
+  icon?: string;
+  iconMode?: 'auto' | 'manual';
+};
 export type Plan = { id: string; weekStart: string; text: string; done: boolean };
 export type Settings = { target: number; allowFuture: boolean };
 export type Store = {
@@ -48,6 +57,9 @@ export const safeStore = (raw: string | null): Store | null => {
       .map((h: any) => {
         const rawW = Array.isArray(h.weekdays) ? h.weekdays : [0, 1, 2, 3, 4, 5, 6];
         const weekdays = rawW.filter((n: any) => Number.isInteger(n) && n >= 0 && n <= 6);
+        const iconMode: 'auto' | 'manual' | undefined =
+          h.iconMode === 'manual' ? 'manual' : h.iconMode === 'auto' ? 'auto' : undefined;
+        const icon = typeof h.icon === 'string' && h.icon.trim() ? h.icon.trim() : undefined;
         return {
           id: String(h.id),
           name: String(h.name).slice(0, 80),
@@ -55,6 +67,8 @@ export const safeStore = (raw: string | null): Store | null => {
           archived: !!h.archived,
           archivedAt: typeof h.archivedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt) ? h.archivedAt : undefined,
           createdAt: typeof h.createdAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.createdAt) ? h.createdAt : '2020-01-01',
+          ...(icon ? { icon } : {}),
+          ...(iconMode ? { iconMode } : {}),
         };
       });
 

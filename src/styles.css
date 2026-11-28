@@ -964,3 +964,664 @@ body.page-hidden * {
   }
 }
 
+/* ================= HABIT ICON BADGES & ALIGNMENT ================= */
+.habit-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(212, 179, 75, 0.12);
+  border: 1px solid rgba(181, 148, 54, 0.45);
+  color: #e7c967;
+}
+
+.habit-icon-badge.compact {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(212, 179, 75, 0.14);
+  border: 1px solid rgba(181, 148, 54, 0.32);
+}
+
+.habit-icon-badge.preview {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #2b2718;
+  border: 1px solid #b59436;
+  color: #f4d87a;
+}
+
+.habit-table tbody tr .habit-sticky.habit-name {
+  height: auto;
+  min-height: 56px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.habit-name-lead {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 1;
+  min-width: 0;
+}
+
+.habit-name-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.habit-name-text > span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+  font-size: 11px;
+  font-weight: 500;
+  color: #f5f5f4;
+}
+
+.performance-habit-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.performance-habit-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.day-record-list > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-record-list > div > span:nth-child(2) {
+  flex: none;
+}
+
+.day-record-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.archived-item-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.archived-item-info {
+  min-width: 0;
+}
+
+.archived-item-info strong {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ================= HABIT ICON PICKER IN MODAL ================= */
+.habit-setup-dialog {
+  width: min(490px, 100%);
+}
+
+.icon-setup-section {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.icon-setup-label {
+  font-size: 11px;
+  color: #cacbc5;
+}
+
+.icon-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #20211e;
+  border: 1px solid #454742;
+}
+
+.icon-preview-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.icon-preview-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.icon-preview-meta strong {
+  font: 600 13px/1.2 'Space Grotesk', sans-serif;
+  color: #f5f5f4;
+}
+
+.icon-preview-meta span {
+  font-size: 10.5px;
+  color: #9ea099;
+}
+
+.icon-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  background: #171816;
+  border: 1px solid #454742;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.icon-mode-toggle button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a6a8a1;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-mode-toggle button:hover {
+  color: #f5f5f4;
+}
+
+.icon-mode-toggle button.active {
+  background: #332e1d;
+  border-color: #b59436;
+  color: #f4de94;
+}
+
+.icon-picker-grid-box {
+  background: #1b1c1a;
+  border: 1px solid #454742;
+  border-radius: 10px;
+  padding: 12px;
+  max-height: 204px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #52534f #1b1c1a;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  gap: 12px;
+}
+
+.icon-category-group {
+  display: grid;
+  gap: 7px;
+}
+
+.icon-category-heading {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #9ca098;
+  text-transform: uppercase;
+}
+
+.icon-category-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.icon-choice-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #232422;
+  border: 1px solid #3f413c;
+  color: #d4d5ce;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.icon-choice-btn:hover {
+  background: #2e2f2b;
+  border-color: #8f7a38;
+  color: #fff6d6;
+}
+
+.icon-choice-btn.selected {
+  background: #332d1b;
+  border-color: #d4b34b;
+  color: #f4d87a;
+  box-shadow: 0 0 10px rgba(212, 179, 75, 0.2);
+}
+
+/* ================= TODAY'S HABITS PANEL ================= */
+.today-habits-panel {
+  margin-top: 12px;
+  padding: 17px 20px 18px;
+  border-color: #5b4e26;
+  background: linear-gradient(130deg, #2b2922, #222320 75%);
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.today-habits-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.today-habits-heading-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.today-habits-heading-group h2 {
+  margin: 0;
+  font: 700 11px/12.4px 'Space Grotesk', sans-serif;
+  letter-spacing: 0.09em;
+  color: #f5f5f4;
+  text-transform: uppercase;
+}
+
+.today-habits-date {
+  font-size: 10px;
+  color: #a9aba3;
+}
+
+.today-habits-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 11.5px/1 'Space Grotesk', sans-serif;
+  letter-spacing: 0.04em;
+  color: #d6bc68;
+  white-space: nowrap;
+}
+
+.today-habits-counter.all-done {
+  color: #f4d87a;
+}
+
+.today-habits-progress {
+  height: 5px;
+  width: 100%;
+  background: #171815;
+  border: 1px solid #3c3e38;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 13px;
+}
+
+.today-habits-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9a73b, #f3d56f);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.today-habits-progress i.complete {
+  box-shadow: 0 0 10px rgba(244, 180, 0, 0.45);
+}
+
+.today-habits-list {
+  display: grid;
+  gap: 8px;
+}
+
+.today-habit-row {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: #1c1d1a;
+  border: 1px solid #3f413c;
+  text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease;
+  box-sizing: border-box;
+}
+
+.today-habit-row:hover {
+  background: #242520;
+  border-color: #7c692c;
+}
+
+.today-habit-row.done {
+  background: rgba(54, 48, 25, 0.42);
+  border-color: #5c4f26;
+}
+
+.today-habit-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f5f5f4;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  transition: color 0.16s ease;
+}
+
+.today-habit-row.done .today-habit-name {
+  color: #9ea097;
+  text-decoration: line-through;
+  text-decoration-color: #c8ad56;
+  text-decoration-thickness: 1.4px;
+}
+
+.today-habit-checkbox {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #696a64;
+  background: #171815;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #171815;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.today-habit-row:hover .today-habit-checkbox {
+  border-color: #d8b84e;
+}
+
+.today-habit-row.done .today-habit-checkbox {
+  background: #e5c354;
+  border-color: #e5c354;
+}
+
+.today-habits-empty {
+  margin: 4px 0 0;
+  padding: 12px;
+  border-radius: 9px;
+  background: #1b1c1a;
+  border: 1px dashed #3e403b;
+  color: #9ea098;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ================= HABIT PERFORMANCE RADAR CHART ================= */
+.habit-radar-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #454742;
+}
+
+.radar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.radar-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.radar-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  font-weight: 600;
+  color: #d4d5ce;
+  text-transform: uppercase;
+}
+
+.radar-subtitle {
+  font-size: 10.5px;
+  color: #9ca098;
+}
+
+.radar-live-stat {
+  font-size: 10.5px;
+  color: #d1d2cb;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.radar-live-stat b {
+  color: #f5f5f4;
+}
+
+.radar-canvas-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.habit-radar-svg {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.radar-grid-ring {
+  fill: none;
+  stroke: #40423d;
+  stroke-width: 1;
+}
+
+.radar-grid-ring.outer {
+  stroke: #51534d;
+  stroke-width: 1.1;
+}
+
+.radar-spoke {
+  stroke: #3c3e39;
+  stroke-width: 1;
+  transition: stroke 0.15s ease;
+}
+
+.radar-spoke.active {
+  stroke: rgba(244, 180, 0, 0.7);
+  stroke-width: 1.3;
+}
+
+.radar-scale-label {
+  font-size: 9px;
+  font-family: 'Space Grotesk', sans-serif;
+  fill: #8f9189;
+  pointer-events: none;
+}
+
+.radar-data-polygon {
+  transition: all 0.25s ease;
+}
+
+.radar-axis-group {
+  cursor: pointer;
+  outline: none;
+}
+
+.radar-vertex-dot {
+  fill: #1b1c1a;
+  stroke: #f4b400;
+  stroke-width: 2.2;
+  transition: r 0.15s ease, fill 0.15s ease, stroke 0.15s ease;
+}
+
+.radar-vertex-dot.on-target {
+  fill: #f4b400;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.radar-vertex-dot.active {
+  fill: #f59e0b;
+  stroke: #ffffff;
+  stroke-width: 2.3;
+}
+
+.radar-point-aura {
+  fill: rgba(244, 180, 0, 0.28);
+  pointer-events: none;
+}
+
+.radar-axis-label {
+  font-family: 'DM Sans', sans-serif;
+  user-select: none;
+}
+
+.radar-label-name {
+  font-size: 11px;
+  font-weight: 500;
+  fill: #e7e7e2;
+}
+
+.radar-label-pct {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #e9d783;
+}
+
+.radar-axis-group.active .radar-label-name {
+  fill: #ffffff;
+  font-weight: 600;
+}
+
+.radar-empty-state {
+  padding: 16px 12px;
+  border-radius: 9px;
+  background: #1b1c1a;
+  border: 1px dashed #3f413c;
+  color: #9ca098;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* ================= ZERO-HABIT ADD BUTTON ATTENTION PULSE ================= */
+@keyframes addHabitGoldenPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(244, 180, 0, 0.42), 0 0 12px rgba(244, 180, 0, 0.28);
+    border-color: #f0d77d;
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(244, 180, 0, 0), 0 0 20px rgba(244, 180, 0, 0.55);
+    border-color: #fff3bd;
+    transform: scale(1.03);
+  }
+}
+
+.primary-button.add-habit-attention {
+  background: linear-gradient(135deg, #f6ecc9, #eee0a8);
+  border-color: #f4d675;
+  color: #161714;
+  animation: addHabitGoldenPulse 2.3s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+.primary-button.add-habit-attention:hover {
+  background: #fff7dc;
+}
+
+@media (max-width: 650px) {
+  .today-habits-panel {
+    padding: 14px 12px;
+  }
+  .today-habit-row {
+    padding: 9px 11px;
+    gap: 10px;
+  }
+  .today-habit-name {
+    font-size: 12.5px;
+  }
+  .habit-name-text > span {
+    font-size: 10px;
+  }
+  .icon-choice-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .radar-label-name {
+    font-size: 10px;
+  }
+  .radar-label-pct {
+    font-size: 9.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-button.add-habit-attention {
+    animation: none !important;
+    transform: none !important;
+    box-shadow: 0 0 14px rgba(244, 180, 0, 0.35);
+    border-color: #f4d675;
+  }
+  .today-habits-progress i,
+  .today-habit-row,
+  .today-habit-checkbox,
+  .radar-data-polygon,
+  .radar-vertex-dot {
+    transition: none !important;
+  }
+}
+
+
+
+

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Activity, Archive, ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Info, Minus, Plus, Settings2, Star, Trash2, X } from 'lucide-react';
+import { Activity, Archive, ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Info, Minus, Plus, Settings2, Sparkles, Star, Trash2, X } from 'lucide-react';
 import { addDays, dayStats, Habit, iso, isDue, KEY, LEGACY_KEY, monthDays, monthWeeks, pad, parseDate, safeStore, Settings, Store, calculateMonthProgress, calculateFireStreak } from './utils';
 import { StreakFlame, getStreakState, STREAK_STATES } from './StreakFlame';
 import { RankEmblem, RankStars, RANKS, calculateRankAndStars } from './RankEmblem';
@@ -8,8 +8,20 @@ import { MonthProgressDonut } from './MonthProgressDonut';
 import { PWAInstallButton } from './PWAInstallButton';
 import { GraceStatusBadge } from './GraceStatusBadge';
 import { YearlyActivityHeatmap } from './YearlyActivityHeatmap';
+import {
+  HABIT_ICON_CATEGORIES,
+  HABIT_ICONS,
+  HabitIconBadge,
+  HabitIconId,
+  HabitIconMode,
+  getHabitIconMeta,
+  inferHabitIcon,
+  isValidHabitIconId,
+  renderHabitIconGlyph,
+} from './habitIcons';
+import { HabitRadarChart } from './HabitRadarChart';
 
-const today = new Date(); today.setHours(0,0,0,0);
+const initialToday = new Date(); initialToday.setHours(0,0,0,0);
 const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const mondayLabels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const months=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat('en',{month:'long'}).format(new Date(2024,i,1)));
@@ -61,9 +73,11 @@ function App(){
   const [nowMs,setNowMs]=useState<number>(()=>Date.now());
   const [isTrialExpired,setIsTrialExpired]=useState<boolean>(()=>Date.now()>=trial.trialExpiresAt);
   const [data,setData]=useState<Store>(()=>safeStore(localStorage.getItem(KEY))??blankStore);
-  const [year,setYear]=useState(today.getFullYear()); const [month,setMonth]=useState(today.getMonth());
+  const [year,setYear]=useState(initialToday.getFullYear()); const [month,setMonth]=useState(initialToday.getMonth());
   const [modal,setModal]=useState<'add'|'edit'|null>(null); const [editing,setEditing]=useState<Habit|null>(null);
   const [habitName,setHabitName]=useState(''); const [schedule,setSchedule]=useState<number[]>([1,2,3,4,5,6,0]);
+  const [habitIconMode,setHabitIconMode]=useState<HabitIconMode>('auto');
+  const [habitIcon,setHabitIcon]=useState<HabitIconId>('general');
   const [selectedWeek,setSelectedWeek]=useState(''); const [planText,setPlanText]=useState(''); const [selectedDate,setSelectedDate]=useState(''); const [notice,setNotice]=useState('');
   const [openWeek,setOpenWeek]=useState('');
   const [streakModalOpen,setStreakModalOpen]=useState(false);
@@ -144,6 +158,9 @@ function App(){
     return()=>window.removeEventListener('keydown',handleKeyDown);
   },[editingPlanId,deletingHabit,confirmClearOpen,archivedModalOpen,selectedDate,streakModalOpen,rankModalOpen,modal]);
 
+  const todayIso = iso(new Date(nowMs));
+  const today = useMemo(() => parseDate(todayIso), [todayIso]);
+
   const habits=data.habits.filter(h=>!h.archived);
   const archivedHabits=data.habits.filter(h=>h.archived);
   const allHabits=data.habits;
@@ -154,13 +171,26 @@ function App(){
   const thisWeek=weeks.find(w=>today>=w.start&&today<=w.end); const defaultWeek=iso((thisWeek??weeks[0]).start);
   const activeWeek=weeks.some(w=>iso(w.start)===selectedWeek)?selectedWeek:defaultWeek;
   const maxYear=today.getFullYear()+3; const years=Array.from({length:maxYear-2019},(_,i)=>2020+i);
-  const todayIso = iso(today);
   const penaltyAppliedDays = useMemo(() => data.penaltyAppliedDays || [], [data.penaltyAppliedDays]);
 
   // Check if at least one scheduled habit has been checked today
   const anyScheduledCheckedToday = useMemo(() => {
     return habits.some(h => isDue(h, today, false) && completions.has(`${h.id}|${todayIso}`));
   }, [habits, completions, today, todayIso]);
+
+  // Active habits scheduled for today's checklist
+  const todayScheduledHabits = useMemo(
+    () => habits.filter(h => isDue(h, today, false)),
+    [habits, today]
+  );
+  const todayChecklistDone = useMemo(
+    () => todayScheduledHabits.filter(h => completions.has(`${h.id}|${todayIso}`)).length,
+    [todayScheduledHabits, completions, todayIso]
+  );
+  const todayDateFormatted = useMemo(
+    () => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).format(today),
+    [today]
+  );
 
   // Habit Performance: ordered by today's performance (completed first, neutral second, missed last)
   const habitStats = useMemo(() => {
@@ -310,9 +340,42 @@ function App(){
   const currentPlans = useMemo(() => data.plans.filter(p => p.weekStart === activeWeek), [data.plans, activeWeek]);
   const updateSettings = (settings: Settings) => setData(v => ({ ...v, settings }));
   const toggleCompletion=(h:Habit,d:Date)=>{if(d<parseDate(h.createdAt)){setNotice('This habit did not exist on that date.');return;}const key=`${h.id}|${iso(d)}`;const actionTimestamp=Date.now();setData(v=>({...v,lastChecklistActionAt:actionTimestamp,completions:v.completions.includes(key)?v.completions.filter(x=>x!==key):[...v.completions,key]}));};
-  const openHabit=(h?:Habit)=>{setEditing(h??null);setHabitName(h?.name??'');setSchedule(h?[...h.weekdays]:[1,2,3,4,5,6,0]);setModal(h?'edit':'add');};
-  const saveHabit=(e:FormEvent)=>{e.preventDefault();const name=habitName.trim();if(!name){setNotice('Enter a habit name first.');return;}if(!schedule.length){setNotice('Choose at least one scheduled day.');return;}
-    if(editing)setData(v=>({...v,habits:v.habits.map(h=>h.id===editing.id?{...h,name,weekdays:[...schedule]}:h)}));else setData(v=>({...v,habits:[...v.habits,{id:uid(),name,weekdays:[...schedule],createdAt:iso(today)}]}));setModal(null);setNotice(editing?'Habit updated.':'Habit added.');};
+  const resolvedModalIcon: HabitIconId = habitIconMode === 'manual' ? habitIcon : inferHabitIcon(habitName);
+  const resolvedModalIconMeta = getHabitIconMeta(resolvedModalIcon);
+  const openHabit=(h?:Habit)=>{
+    setEditing(h??null);
+    const nextName=h?.name??'';
+    setHabitName(nextName);
+    setSchedule(h?[...h.weekdays]:[1,2,3,4,5,6,0]);
+    if(h && h.iconMode==='manual' && isValidHabitIconId(h.icon)){
+      setHabitIconMode('manual');
+      setHabitIcon(h.icon);
+    } else {
+      setHabitIconMode('auto');
+      setHabitIcon(inferHabitIcon(nextName));
+    }
+    setModal(h?'edit':'add');
+  };
+  const saveHabit=(e:FormEvent)=>{
+    e.preventDefault();
+    const name=habitName.trim();
+    if(!name){setNotice('Enter a habit name first.');return;}
+    if(!schedule.length){setNotice('Choose at least one scheduled day.');return;}
+    const finalIcon: HabitIconId = habitIconMode === 'manual' ? habitIcon : inferHabitIcon(name);
+    if(editing){
+      setData(v=>({
+        ...v,
+        habits:v.habits.map(h=>h.id===editing.id?{...h,name,weekdays:[...schedule],iconMode:habitIconMode,icon:finalIcon}:h),
+      }));
+    } else {
+      setData(v=>({
+        ...v,
+        habits:[...v.habits,{id:uid(),name,weekdays:[...schedule],createdAt:iso(today),iconMode:habitIconMode,icon:finalIcon}],
+      }));
+    }
+    setModal(null);
+    setNotice(editing?'Habit updated.':'Habit added.');
+  };
   const archiveHabit=(h:Habit)=>{setData(v=>({...v,habits:v.habits.map(x=>x.id===h.id?{...x,archived:true,archivedAt:x.archivedAt||iso(today)}:x)}));setNotice(`${h.name} archived and kept in your history.`);};
   const restoreHabit=(h:Habit)=>{setData(v=>({...v,habits:v.habits.map(x=>x.id===h.id?{...x,archived:false,archivedAt:undefined}:x)}));setNotice(`${h.name} restored to active habits.`);};
   const confirmDeleteHabit=()=>{if(!deletingHabit)return;const h=deletingHabit;setData(v=>({...v,habits:v.habits.map(x=>x.id===h.id?{...x,archived:true,archivedAt:x.archivedAt||iso(today)}:x)}));setNotice(`${h.name} deleted; historical records preserved.`);setDeletingHabit(null);};
@@ -526,6 +589,56 @@ function App(){
       </div>
     </section>
 
+    <section className="panel today-habits-panel" aria-labelledby="today-habits-heading">
+      <div className="today-habits-header">
+        <div className="today-habits-heading-group">
+          <h2 id="today-habits-heading">TODAY&apos;S HABITS</h2>
+          <span className="today-habits-date">{todayDateFormatted}</span>
+        </div>
+        {todayScheduledHabits.length > 0 && (
+          <span className={`today-habits-counter ${todayChecklistDone === todayScheduledHabits.length ? 'all-done' : ''}`}>
+            <Check size={14} strokeWidth={2.7} aria-hidden="true" />
+            <span>{todayChecklistDone} / {todayScheduledHabits.length} DONE</span>
+          </span>
+        )}
+      </div>
+
+      {todayScheduledHabits.length > 0 && (
+        <div className="today-habits-progress" aria-hidden="true">
+          <i
+            className={todayChecklistDone === todayScheduledHabits.length ? 'complete' : ''}
+            style={{ width: `${pct(todayChecklistDone, todayScheduledHabits.length)}%` }}
+          />
+        </div>
+      )}
+
+      {todayScheduledHabits.length > 0 ? (
+        <div className="today-habits-list" role="group" aria-label="Today's scheduled habits">
+          {todayScheduledHabits.map((h) => {
+            const checked = completions.has(`${h.id}|${todayIso}`);
+            return (
+              <button
+                type="button"
+                key={h.id}
+                role="checkbox"
+                aria-checked={checked}
+                className={`today-habit-row ${checked ? 'done' : ''}`}
+                onClick={() => toggleCompletion(h, today)}
+              >
+                <HabitIconBadge habit={h} size={16} />
+                <span className="today-habit-name">{h.name}</span>
+                <span className="today-habit-checkbox" aria-hidden="true">
+                  {checked && <Check size={14} strokeWidth={2.8} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="today-habits-empty">No habits scheduled for today.</p>
+      )}
+    </section>
+
     <section className="panel tracker-panel">
       <div className="panel-heading">
         <div>
@@ -543,12 +656,15 @@ function App(){
               <Archive size={13} /> {archivedHabits.length} archived
             </button>
           )}
-          <button className="primary-button" onClick={() => openHabit()}>
+          <button
+            className={`primary-button ${habits.length === 0 ? 'add-habit-attention' : ''}`}
+            onClick={() => openHabit()}
+          >
             <Plus size={16} /> Add habit
           </button>
         </div>
       </div>
-      <div className="table-shell"><div className="tracker-scroll"><table className="habit-table"><thead><tr><th className="habit-sticky">HABIT <span>{habits.length} active</span></th>{dates.map(d=>{const isTodayDate=iso(d)===iso(today);return <th key={d.toISOString()} className={`${d.getDay()===0||d.getDay()===6?'weekend':''} ${isTodayDate?'today-col':''}`}><span className="day-number">{d.getDate()}</span><span className="weekday">{weekdays[d.getDay()].slice(0,3)}</span>{isTodayDate&&<span className="today-badge">TODAY</span>}</th>;})}</tr></thead><tbody>{habits.map(h=><tr key={h.id}><th className="habit-sticky habit-name"><div><span>{h.name}</span><small>{h.weekdays.length===7?'Daily':h.weekdays.map(d=>weekdays[d].slice(0,3)).join(' · ')}</small></div><div className="row-actions"><button aria-label={`Edit ${h.name}`} title="Edit habit" onClick={()=>openHabit(h)}><Settings2 size={14}/></button><button aria-label={`Archive ${h.name}`} title="Archive habit" onClick={()=>archiveHabit(h)}><Archive size={14}/></button><button aria-label={`Delete ${h.name}`} title="Delete habit" onClick={()=>setDeletingHabit(h)}><Trash2 size={14}/></button></div></th>{dates.map(d=>{const isTodayDate=iso(d)===iso(today);const due=isDue(h,d);const key=`${h.id}|${iso(d)}`;const checked=completions.has(key);const future=d>today;return <td key={iso(d)} className={`${d.getDay()===0||d.getDay()===6?'weekend':''} ${future?'future-cell':''} ${isTodayDate?'today-cell':''}`}>{due?<button className={`check-cell ${checked?'checked':''}`} aria-label={`${checked?'Unmark':'Mark'} ${h.name} on ${fmt(d,{weekday:'long',month:'long',day:'numeric'})}${isTodayDate?', today':''}${future?', future':''}`} aria-pressed={checked} title={`${h.name} · ${fmt(d,{month:'short',day:'numeric'})}${isTodayDate?' (Today)':''}`} onClick={()=>toggleCompletion(h,d)}><span>{checked?<Check size={13}/>:''}</span></button>:<span className="not-scheduled" aria-label="Not scheduled">·</span>}</td>;})}</tr>)}{!habits.length&&<tr><td className="empty-table" colSpan={days+1}><div className="empty-icon"><Activity/></div><b>No active habits yet</b><p>Add your first habit to start building consistency.</p><button className="outline-button" onClick={()=>openHabit()}><Plus size={14}/> Add a habit</button></td></tr>}</tbody></table></div></div>
+      <div className="table-shell"><div className="tracker-scroll"><table className="habit-table"><thead><tr><th className="habit-sticky">HABIT <span>{habits.length} active</span></th>{dates.map(d=>{const isTodayDate=iso(d)===iso(today);return <th key={d.toISOString()} className={`${d.getDay()===0||d.getDay()===6?'weekend':''} ${isTodayDate?'today-col':''}`}><span className="day-number">{d.getDate()}</span><span className="weekday">{weekdays[d.getDay()].slice(0,3)}</span>{isTodayDate&&<span className="today-badge">TODAY</span>}</th>;})}</tr></thead><tbody>{habits.map(h=><tr key={h.id}><th className="habit-sticky habit-name"><div className="habit-name-lead"><HabitIconBadge habit={h} size={14} variant="compact" /><div className="habit-name-text"><span title={h.name}>{h.name}</span><small>{h.weekdays.length===7?'Daily':h.weekdays.map(d=>weekdays[d].slice(0,3)).join(' · ')}</small></div></div><div className="row-actions"><button aria-label={`Edit ${h.name}`} title="Edit habit" onClick={()=>openHabit(h)}><Settings2 size={14}/></button><button aria-label={`Archive ${h.name}`} title="Archive habit" onClick={()=>archiveHabit(h)}><Archive size={14}/></button><button aria-label={`Delete ${h.name}`} title="Delete habit" onClick={()=>setDeletingHabit(h)}><Trash2 size={14}/></button></div></th>{dates.map(d=>{const isTodayDate=iso(d)===iso(today);const due=isDue(h,d);const key=`${h.id}|${iso(d)}`;const checked=completions.has(key);const future=d>today;return <td key={iso(d)} className={`${d.getDay()===0||d.getDay()===6?'weekend':''} ${future?'future-cell':''} ${isTodayDate?'today-cell':''}`}>{due?<button className={`check-cell ${checked?'checked':''}`} aria-label={`${checked?'Unmark':'Mark'} ${h.name} on ${fmt(d,{weekday:'long',month:'long',day:'numeric'})}${isTodayDate?', today':''}${future?', future':''}`} aria-pressed={checked} title={`${h.name} · ${fmt(d,{month:'short',day:'numeric'})}${isTodayDate?' (Today)':''}`} onClick={()=>toggleCompletion(h,d)}><span>{checked?<Check size={13}/>:''}</span></button>:<span className="not-scheduled" aria-label="Not scheduled">·</span>}</td>;})}</tr>)}{!habits.length&&<tr><td className="empty-table" colSpan={days+1}><div className="empty-icon"><Activity/></div><b>No active habits yet</b><p>Add your first habit to start building consistency.</p><button className="outline-button" onClick={()=>openHabit()}><Plus size={14}/> Add a habit</button></td></tr>}</tbody></table></div></div>
     </section>
 
     <section className="middle-grid">
@@ -585,6 +701,7 @@ function App(){
                     {todayStatus === 'missed' && <ArrowDown size={13} strokeWidth={2.6} aria-hidden="true" />}
                     {todayStatus === 'neutral' && <Minus size={13} strokeWidth={2.4} aria-hidden="true" />}
                   </span>
+                  <HabitIconBadge habit={habit} size={14} variant="compact" />
                   <span className="performance-habit-name" title={habit.name}>{habit.name}</span>
                 </div>
                 <b>{due ? `${val}%` : '—'}</b>
@@ -621,6 +738,18 @@ function App(){
             %
           </label>
         </div>
+        <HabitRadarChart
+          items={habitStats.map((s) => ({
+            id: s.habit.id,
+            name: s.habit.name,
+            pct: s.pct,
+            complete: s.complete,
+            due: s.due,
+          }))}
+          monthName={months[month]}
+          year={year}
+          target={data.settings.target}
+        />
       </div>
     <div className="panel weekly-panel"><div className="panel-heading compact"><div><span className="eyebrow">WEEK BY WEEK</span><h2>Weekly execution</h2></div><span className="small-note">Mon – Sun</span></div><div className="weekly-list">{weeks.map((w,i)=>{let due=0,complete=0;for(let d=new Date(w.start);d<=w.end;d=addDays(d,1)){if(d.getMonth()!==month)continue;const s=dayStats(d,allHabits,completions,true);due+=s.due;complete+=s.completed;}const val=pct(complete,due);const rate=due?Math.min(5,Math.floor(val/20)):0;const id=iso(w.start);return <button className={`week-row ${openWeek===id?'selected':''}`} key={id} onClick={()=>setOpenWeek(openWeek===id?'':id)} aria-expanded={openWeek===id}><span className="week-info"><b>Week {i+1}</b><small>{fmt(w.start)} – {fmt(w.end)}</small></span>{due?<><span className="week-percent">{val}% <small>· {complete}/{due}</small></span><span className="stars tiny-stars" aria-label={`${rate} of 5 weekly stars`}>{'★★★★★'.split('').map((x,j)=><i key={j} className={j<rate?'':'dim'}>{x}</i>)}</span></>:<span className="no-activity">No scheduled habits</span>}</button>;})}</div>{selectedWeekObj&&<div className="week-detail"><b>{fmt(selectedWeekObj.start,{month:'long',day:'numeric'})} – {fmt(selectedWeekObj.end,{month:'long',day:'numeric'})}</b><span>{openWeekStats?.due?`${openWeekStats.completed} of ${openWeekStats.due} occurrences complete · ${pct(openWeekStats.completed,openWeekStats.due)}%`:'No scheduled habits'} · {data.plans.filter(p=>p.weekStart===openWeek).length} plans</span></div>}</div></section>
 
@@ -706,15 +835,84 @@ function App(){
     <footer className="footer"><span><span className="footer-mark">V</span> Consistency, built one day at a time.</span><button onClick={()=>setConfirmClearOpen(true)} className="clear-button"><Trash2 size={13}/> Clear all app data</button></footer>
     {notice&&<div className="toast" role="status">{notice}</div>}
 
-    {modal&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null);}}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="habit-dialog-title"><button className="dialog-close" onClick={()=>setModal(null)} aria-label="Close dialog"><X size={18}/></button><span className="eyebrow">HABIT SETUP</span><h2 id="habit-dialog-title">{editing?'Edit habit':'Add a habit'}</h2><form onSubmit={saveHabit}><label className="form-label">Habit name<input autoFocus value={habitName} onChange={e=>setHabitName(e.target.value)} placeholder="e.g. Read for 20 minutes" maxLength={60}/></label><fieldset className="schedule-fieldset"><legend>Schedule</legend><div className="schedule-options"><button type="button" className={schedule.length===7?'selected':''} onClick={()=>setSchedule(schedule.length===7?[1,2,3,4,5]:[0,1,2,3,4,5,6])}>Every day</button>{mondayLabels.map((d,i)=>{const day=(i+1)%7;const isSel=schedule.includes(day);return <button type="button" key={d} className={isSel?'selected':''} aria-pressed={isSel} onClick={()=>setSchedule(v=>v.includes(day)?(v.length>1?v.filter(x=>x!==day):v):[...v,day].sort((a,b)=>a-b))}>{d}</button>;})}</div></fieldset><p className="form-hint">Historical completion records stay with this habit when you edit its schedule.</p><div className="dialog-actions"><button type="button" className="outline-button" onClick={()=>setModal(null)}>Cancel</button><button className="primary-button" type="submit">{editing?'Save changes':'Add habit'}</button></div></form></section></div>}
+    {modal&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null);}}><section className="dialog habit-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="habit-dialog-title"><button className="dialog-close" onClick={()=>setModal(null)} aria-label="Close dialog"><X size={18}/></button><span className="eyebrow">HABIT SETUP</span><h2 id="habit-dialog-title">{editing?'Edit habit':'Add a habit'}</h2><form onSubmit={saveHabit}><label className="form-label">Habit name<input autoFocus value={habitName} onChange={e=>setHabitName(e.target.value)} placeholder="e.g. Read for 20 minutes" maxLength={60}/></label>
+    <div className="icon-setup-section">
+      <span className="icon-setup-label">Habit icon</span>
+      <div className="icon-preview-card">
+        <div className="icon-preview-top">
+          <HabitIconBadge iconId={resolvedModalIcon} size={19} variant="preview" />
+          <div className="icon-preview-meta">
+            <strong>{resolvedModalIconMeta.label}</strong>
+            <span>{habitIconMode === 'auto' ? 'Automatic · updates from habit name' : 'Manual · custom icon selected'}</span>
+          </div>
+        </div>
+        <div className="icon-mode-toggle" role="group" aria-label="Habit icon selection mode">
+          <button
+            type="button"
+            className={habitIconMode === 'auto' ? 'active' : ''}
+            aria-pressed={habitIconMode === 'auto'}
+            onClick={() => {
+              setHabitIconMode('auto');
+              setHabitIcon(inferHabitIcon(habitName));
+            }}
+          >
+            <Sparkles size={13} aria-hidden="true" /> Auto
+          </button>
+          <button
+            type="button"
+            className={habitIconMode === 'manual' ? 'active' : ''}
+            aria-pressed={habitIconMode === 'manual'}
+            onClick={() => {
+              setHabitIconMode('manual');
+              setHabitIcon(resolvedModalIcon);
+            }}
+          >
+            Manual
+          </button>
+        </div>
+      </div>
+      <div className="icon-picker-grid-box" role="listbox" aria-label="Choose a habit icon">
+        {HABIT_ICON_CATEGORIES.map((category) => {
+          const items = HABIT_ICONS.filter((item) => item.category === category);
+          return (
+            <div key={category} className="icon-category-group">
+              <span className="icon-category-heading">{category}</span>
+              <div className="icon-category-items">
+                {items.map((item) => {
+                  const isSelected = resolvedModalIcon === item.id;
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      role="option"
+                      aria-selected={isSelected}
+                      title={item.label}
+                      aria-label={item.label}
+                      className={`icon-choice-btn ${isSelected ? 'selected' : ''}`}
+                      onClick={() => {
+                        setHabitIconMode('manual');
+                        setHabitIcon(item.id);
+                      }}
+                    >
+                      {renderHabitIconGlyph(item.id, 17)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+    <fieldset className="schedule-fieldset"><legend>Schedule</legend><div className="schedule-options"><button type="button" className={schedule.length===7?'selected':''} onClick={()=>setSchedule(schedule.length===7?[1,2,3,4,5]:[0,1,2,3,4,5,6])}>Every day</button>{mondayLabels.map((d,i)=>{const day=(i+1)%7;const isSel=schedule.includes(day);return <button type="button" key={d} className={isSel?'selected':''} aria-pressed={isSel} onClick={()=>setSchedule(v=>v.includes(day)?(v.length>1?v.filter(x=>x!==day):v):[...v,day].sort((a,b)=>a-b))}>{d}</button>;})}</div></fieldset><p className="form-hint">Historical completion records stay with this habit when you edit its schedule.</p><div className="dialog-actions"><button type="button" className="outline-button" onClick={()=>setModal(null)}>Cancel</button><button className="primary-button" type="submit">{editing?'Save changes':'Add habit'}</button></div></form></section></div>}
 
-    {selectedDate&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedDate('');}}><section className="dialog day-dialog" role="dialog" aria-modal="true" aria-labelledby="day-dialog-title"><button className="dialog-close" onClick={()=>setSelectedDate('')} aria-label="Close day details"><X size={18}/></button><span className="eyebrow">DAY SUMMARY</span><h2 id="day-dialog-title">{fmt(parseDate(selectedDate),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</h2>{selectedSummary?.due?<><div className="day-summary-stats"><b>{selectedSummary.completed}<small> completed</small></b><b>{selectedSummary.due}<small> scheduled</small></b><b>{selectedSummary.pct}%<small> activity</small></b></div><p className="day-record-hint">Click checkmarks to record or update habit completions</p><div className="day-record-list">{selectedRecords.map(h=>{const done=completions.has(`${h.id}|${selectedDate}`);return <div key={h.id}><button type="button" className={done?'record-check yes':'record-check'} onClick={()=>toggleCompletion(h,parseDate(selectedDate))} aria-label={`${done?'Unmark':'Mark'} ${h.name} on ${selectedDate}`}>{done?<Check size={13}/>:''}</button><span>{h.name}</span><small>{done?'Completed':'Not completed'}</small></div>;})}</div></>:<p className="empty-copy">No scheduled habits for this date.</p>}<button className="primary-button full-button" onClick={()=>setSelectedDate('')}>Done</button></section></div>}
+    {selectedDate&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedDate('');}}><section className="dialog day-dialog" role="dialog" aria-modal="true" aria-labelledby="day-dialog-title"><button className="dialog-close" onClick={()=>setSelectedDate('')} aria-label="Close day details"><X size={18}/></button><span className="eyebrow">DAY SUMMARY</span><h2 id="day-dialog-title">{fmt(parseDate(selectedDate),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</h2>{selectedSummary?.due?<><div className="day-summary-stats"><b>{selectedSummary.completed}<small> completed</small></b><b>{selectedSummary.due}<small> scheduled</small></b><b>{selectedSummary.pct}%<small> activity</small></b></div><p className="day-record-hint">Click checkmarks to record or update habit completions</p><div className="day-record-list">{selectedRecords.map(h=>{const done=completions.has(`${h.id}|${selectedDate}`);return <div key={h.id}><button type="button" className={done?'record-check yes':'record-check'} onClick={()=>toggleCompletion(h,parseDate(selectedDate))} aria-label={`${done?'Unmark':'Mark'} ${h.name} on ${selectedDate}`}>{done?<Check size={13}/>:''}</button><HabitIconBadge habit={h} size={13} variant="compact" /><span className="day-record-name">{h.name}</span><small>{done?'Completed':'Not completed'}</small></div>;})}</div></>:<p className="empty-copy">No scheduled habits for this date.</p>}<button className="primary-button full-button" onClick={()=>setSelectedDate('')}>Done</button></section></div>}
 
     {streakModalOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setStreakModalOpen(false);}}><section className="dialog streak-dialog" role="dialog" aria-modal="true" aria-labelledby="streak-dialog-title"><button className="dialog-close" onClick={()=>setStreakModalOpen(false)} aria-label="Close streak details"><X size={18}/></button><span className="eyebrow">FIRE-STREAK SYSTEM</span><h2 id="streak-dialog-title">Streak Fire Levels</h2><p className="dialog-intro">Your flame evolves with consecutive completed days. If scheduled habits for today are incomplete, a 24-hour grace period begins from your most recent checklist action. If the grace period expires without completion, your streak is extinguished to Level 0 cool ash. Skips on past or future dates never extinguish your Fire Streak.</p><div className="streak-tiers-list">{STREAK_STATES.map(tier=>{const isActive=tier.level===streakState.level;return <div key={tier.level} className={`streak-tier-card lvl-${tier.level} ${isActive?'active-tier':''}`}><div className="streak-tier-flame"><StreakFlame streak={tier.level} size={34} showTooltip={false}/></div><div className="streak-tier-content"><div className="streak-tier-title"><strong>Level {tier.level}: {tier.name}</strong>{isActive&&<span className="active-tag">Active ({currentStreak}d)</span>}</div><p>{tier.description}</p></div></div>;})}</div><button className="primary-button full-button" onClick={()=>setStreakModalOpen(false)}>Done</button></section></div>}
 
     {rankModalOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setRankModalOpen(false);}}><section className="dialog rank-dialog" role="dialog" aria-modal="true" aria-labelledby="rank-dialog-title"><button className="dialog-close" onClick={()=>setRankModalOpen(false)} aria-label="Close rank roadmap"><X size={18}/></button><span className="eyebrow">PRESTIGE ROADMAP</span><h2 id="rank-dialog-title">Rank Hierarchy</h2><p className="dialog-intro">Each rank holds 5 stars. Earning all 5 stars promotes you to the next rank and resets stars to 0. You earn 1 star when all scheduled habits on a day are checked complete. Only incomplete scheduled habits for the current day can trigger a penalty after a 24-hour grace period expires, removing exactly 1 rank star (with demotion down to 4 stars on the previous rank, floored at Iron 0★). Skips on past or future dates never deduct stars. Days with no habits scheduled have no effect.</p><div className="rank-tiers-list">{RANKS.map((tier,idx)=>{const isCurrent=idx===rankIndex;const isPromoted=idx<rankIndex;return <div key={tier.name} className={`rank-tier-card rank-card-${tier.name.toLowerCase()} ${isCurrent?'current-tier':''} ${isPromoted?'achieved-tier':''}`}><div className="rank-tier-emblem"><RankEmblem rankIndex={idx} size={42}/></div><div className="rank-tier-content"><div className="rank-tier-title"><div><strong>Tier {idx+1}: {tier.name}</strong><span className="rank-tier-subtitle">{tier.subtitle}</span></div>{isCurrent&&<span className="active-tag">Current ({stars}/5 ★)</span>}{isPromoted&&<span className="achieved-tag">Promoted</span>}{idx>rankIndex&&<span className="locked-tag">Locked</span>}</div><div className="rank-tier-stars-preview">{Array.from({length:5},(_,s)=><Star key={s} size={13} fill={(isCurrent&&s<stars)||isPromoted?'currentColor':'none'} className={(isCurrent&&s<stars)||isPromoted?'gold':'muted-star'}/>)}<span className="threshold-pill">{idx<7?'5 stars to promote':'Apex rank (max 5★)'}</span></div><p className="rank-tier-desc">{tier.tip}</p></div></div>;})}</div><button className="primary-button full-button" onClick={()=>setRankModalOpen(false)}>Done</button></section></div>}
 
-    {archivedModalOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setArchivedModalOpen(false);}}><section className="dialog archived-dialog" role="dialog" aria-modal="true" aria-labelledby="archived-dialog-title"><button className="dialog-close" onClick={()=>setArchivedModalOpen(false)} aria-label="Close archived habits"><X size={18}/></button><span className="eyebrow">ARCHIVED HABITS</span><h2 id="archived-dialog-title">Archived Habits ({archivedHabits.length})</h2><p className="dialog-intro">Archived habits preserve your past streaks and rank history, but are hidden from your active tracker.</p><div className="archived-list">{archivedHabits.map(h=><div key={h.id} className="archived-item"><div className="archived-item-info"><strong>{h.name}</strong><small>Archived {h.archivedAt?fmt(parseDate(h.archivedAt)):''}</small></div><button type="button" className="outline-button restore-btn" onClick={()=>restoreHabit(h)}>Restore habit</button></div>)}</div><button className="primary-button full-button" onClick={()=>setArchivedModalOpen(false)}>Done</button></section></div>}
+    {archivedModalOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setArchivedModalOpen(false);}}><section className="dialog archived-dialog" role="dialog" aria-modal="true" aria-labelledby="archived-dialog-title"><button className="dialog-close" onClick={()=>setArchivedModalOpen(false)} aria-label="Close archived habits"><X size={18}/></button><span className="eyebrow">ARCHIVED HABITS</span><h2 id="archived-dialog-title">Archived Habits ({archivedHabits.length})</h2><p className="dialog-intro">Archived habits preserve your past streaks and rank history, but are hidden from your active tracker.</p><div className="archived-list">{archivedHabits.map(h=><div key={h.id} className="archived-item"><div className="archived-item-lead"><HabitIconBadge habit={h} size={14} variant="compact" /><div className="archived-item-info"><strong>{h.name}</strong><small>Archived {h.archivedAt?fmt(parseDate(h.archivedAt)):''}</small></div></div><button type="button" className="outline-button restore-btn" onClick={()=>restoreHabit(h)}>Restore habit</button></div>)}</div><button className="primary-button full-button" onClick={()=>setArchivedModalOpen(false)}>Done</button></section></div>}
 
     {deletingHabit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDeletingHabit(null);}}><section className="dialog confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title"><button className="dialog-close" onClick={()=>setDeletingHabit(null)} aria-label="Cancel"><X size={18}/></button><span className="eyebrow">CONFIRM DELETE</span><h2 id="delete-dialog-title">Delete “{deletingHabit.name}”?</h2><p>This habit will be removed from your active daily tracker. All past check-in records and star achievements will remain preserved in your rank history.</p><div className="dialog-actions"><button type="button" className="outline-button" onClick={()=>setDeletingHabit(null)}>Cancel</button><button type="button" className="primary-button danger-button" onClick={confirmDeleteHabit}>Delete Habit</button></div></section></div>}
 
